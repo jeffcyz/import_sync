@@ -1,30 +1,54 @@
 import sys
-import traceback
+
+
+def get_line_test():
+    try:
+        raise RuntimeError("Line probe")
+    except RuntimeError:
+        tb = sys.exc_info()[2]
+
+        while tb is not None:
+            print(
+                "File: {} | Function: {} | Line: {}".format(
+                    tb.tb_frame.f_code.co_filename,
+                    tb.tb_frame.f_code.co_name,
+                    tb.tb_lineno
+                )
+            )
+            tb = tb.tb_next
+
+
+print("===== TEST A =====")
+get_line_test()
+
+print("===== TEST B =====")
+get_line_test()
+
+print("===== TEST C =====")
+get_line_test()
+
+############################################
+
+
+import sys
+import os
+import linecache
+
+filename = sys._getframe().f_code.co_filename
+
+print("Filename: {}".format(filename))
+print("Absolute path: {}".format(os.path.abspath(filename)))
+print("File exists: {}".format(os.path.isfile(filename)))
 
 try:
-    raise Exception("Line Test A")
-except Exception:
-    tb = sys.exc_info()[2]
-    print("Traceback Line A: {}".format(tb.tb_lineno))
+    lines = linecache.getlines(filename)
 
-try:
-    raise Exception("Line Test B")
-except Exception:
-    tb = sys.exc_info()[2]
-    print("Traceback Line B: {}".format(tb.tb_lineno))
+    print("Total source lines: {}".format(len(lines)))
 
+    if lines:
+        print("Source code available: YES")
+    else:
+        print("Source code available: NO")
 
-def test_line():
-    print("Function Frame A: {}".format(sys._getframe().f_lineno))
-    print("Function Frame B: {}".format(sys._getframe().f_lineno))
-
-
-test_line()
-
-try:
-    frame = sys._getframe()
-    print("Filename: {}".format(frame.f_code.co_filename))
-    print("First Line: {}".format(frame.f_code.co_firstlineno))
-    print("Last Instruction: {}".format(frame.f_lasti))
 except Exception as e:
-    print(str(e))
+    print("Source detection failed: {}".format(e))
