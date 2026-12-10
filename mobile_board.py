@@ -3,19 +3,14 @@ import logging
 
 def Logger(
     level=logging.INFO,
-    formatter_string="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    formatter_string=(
+        "%(asctime)s - %(name)s - %(levelname)s "
+        "- Line %(lineno)d - %(message)s"
+    ),
     name="asap_waterfall"
 ):
     """
-    Creates an ASAP-compatible logger using print-based output.
-
-    Args:
-        level: Logging level.
-        formatter_string: Logging format.
-        name: Logger name.
-
-    Returns:
-        logging.Logger: Configured logger.
+    Creates an ASAP-compatible logger with line number.
     """
 
     class ASAPHandler(logging.Handler):
@@ -32,7 +27,7 @@ def Logger(
     logger.disabled = False
     logger.propagate = False
 
-    # Remove existing handlers to avoid duplicate logs
+    # Remove existing handlers
     for h in list(logger.handlers):
         logger.removeHandler(h)
 
@@ -41,7 +36,10 @@ def Logger(
     handler.setLevel(level)
 
     # Configure formatter
-    formatter = logging.Formatter(formatter_string)
+    formatter = logging.Formatter(
+        formatter_string,
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
     handler.setFormatter(formatter)
 
     # Register handler
