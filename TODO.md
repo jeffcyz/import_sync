@@ -1,33 +1,41 @@
-# Task: Fix ASAP2 DB Configuration and Validation Startup Issues
+# Task: Diagnose and Fix ASAP2 SQLSTATE 08001
 
 ## Working Directory
 
 33.12+010-10 deal_code_push_pull
 
-## Current Issues
+## Current Problem
 
-1. PROD database connection settings currently depend on
-   environment variables that must be manually configured
-   before running main.py.
+Running the main application with PROD database validation
+produces:
 
-2. Running:
+[ERROR] Configuration error: Database connection failed
+(SQLSTATE 08001); check server, database, credentials,
+network access and timeouts after 20.2s
 
-   python main.py validate --environment PROD
+The original standalone db/export_rules.py implementation
+was previously able to connect to SQL Server and export scripts.
 
-   hangs for more than four minutes without producing output.
+The connection failure must be investigated in the context
+of the recent DB exporter and configuration refactoring.
 
-3. The root cause of the hang has not been established.
+## Primary Objective
 
-## Known PROD Database Settings
+Restore the previously working SQL connection behavior
+through the normal main.py execution path.
 
-Server:
+Do not redesign the database export architecture.
+
+## Known PROD Server
+
 mss-na-2178-aol.nam.nsroot.net,2431
 
-Database:
-Verify the actual database name from existing working
-configuration. Do not assume ASAP is correct without evidence.
+Preserve port 2431.
 
-## Phase 1: Inspect and Diagnose
+Do not assume the database name is ASAP.
+Verify it against the previously working configuration.
+
+## Phase 1: Inspect the Current Connection Flow
 
 Inspect:
 
@@ -35,181 +43,187 @@ Inspect:
 - config.json
 - asap2_config.json
 - src/config.py
-- src/batch_runner.py
-- src/script_manager.py
 - src/exporter.py
+- src/script_manager.py
 - db/export_rules.py
 - db/.env
-- db/query_scripts.sql
 - requirements.txt
 
-Trace the complete startup sequence.
+Trace the actual runtime flow of:
 
-Identify whether the hang occurs during:
+- Environment
+- Server
+- Port
+- Database
+- ODBC driver
+- Authentication method
+- Trusted_Connection
+- Encrypt
+- Certificate validation settings
+- Connection timeout
 
-- Python interpreter startup
-- Module imports
-- Network-drive file access
-- Configuration loading
-- Logging initialization
-- Database connection
-- Selenium initialization
-- Interactive input
-- Another blocking operation
+Identify the effective configuration passed to
+pyodbc.connect() at runtime.
 
-Do not assume that the network drive is the root cause.
+Check for:
 
-Use timing measurements, unbuffered output, and Python
-faulthandler where appropriate.
+- Missing environment variables
+- Unresolved configuration placeholders
+- Incorrect config precedence
+- DEV/PROD settings being mixed
+- Missing port
+- Stale module-level defaults
+- Changes to the authentication method
 
-## Phase 2: Centralize DB Configuration
+Do not expose passwords or other credentials.
 
-Establish a single authoritative DB configuration flow.
+## Phase 2: Compare Against the Previously Working Version
+
+Locate the original working DB connection implementation
+using Git history or available project backups.
+
+Compare the original connection string construction with
+the refactored implementation.
+
+Specifically identify changes in:
+
+- ODBC driver
+- Server and port
+- Database name
+- Windows Integrated Authentication
+- SQL Authentication
+- Trusted_Connection
+- Encrypt
+- Certificate validation
+- Connection string formatting
+
+Preserve the previously working and company-approved
+connection behavior.
+
+The purpose of the earlier refactoring was to make the
+connection parameters configurable, not to introduce a
+different authentication or connection strategy.
+
+Do not weaken TLS or certificate validation as a workaround.
+
+## Phase 3: Diagnose Network and Driver Availability
+
+Run the following PowerShell diagnostic:
+
+Test-NetConnection `
+    -ComputerName "mss-na-2178-aol.nam.nsroot.net" `
+    -Port 2431
+
+Check DNS resolution.
+
+Check installed ODBC drivers using the actual Python
+interpreter used to run main.py.
+
+Support both virtual environment and system Python.
+
+Do not hardcode a Python interpreter path into the application.
+
+## Phase 4: Improve Database Error Diagnostics
+
+The current error handling hides the underlying ODBC
+driver error message.
+
+Improve logging so that it provides:
+
+- Selected environment
+- Effective server
+- Effective database name
+- ODBC driver
+- Authentication mode
+- Connection timeout
+- Connection elapsed time
+- SQLSTATE
+- Sanitized native ODBC error message
+
+Preserve the original exception chain.
+
+Never log passwords, tokens, credentials, or an
+unsanitized connection string.
+
+Distinguish database connectivity errors from actual
+configuration validation errors.
+
+## Phase 5: Apply the Narrowest Fix
+
+Fix only the confirmed root cause.
+
+Preserve the existing architecture:
+
+main.py
+    -> src/batch_runner.py
+    -> src/script_manager.py
+    -> src/exporter.py
+    -> db/export_rules.py
 
 Requirements:
 
-1. All non-sensitive runtime settings should be controlled
-   through the existing canonical JSON configuration.
+- No Selenium fallback.
+- No browser initialization for DB-only operations.
+- No hardcoded deal names.
+- No unrelated refactoring.
+- No modification of production database records.
+- No arbitrary increase of connection timeout to hide errors.
 
-2. DEV and PROD must have separate DB connection settings.
+If configuration is incorrect, repair the configuration
+propagation rather than bypassing it.
 
-3. Support environment variables for credentials and optional
-   connection-setting overrides.
+## Phase 6: Execute and Debug
 
-4. Load db/.env centrally during configuration initialization
-   if appropriate.
-
-5. Do not scatter load_dotenv() or os.getenv() calls across
-   unrelated modules.
-
-6. Preserve the existing architecture:
-
-   main.py
-       -> src/batch_runner.py
-       -> src/script_manager.py
-       -> src/exporter.py
-       -> db/export_rules.py
-
-7. Pass explicit, resolved connection settings into
-   db/export_rules.py.
-
-8. Do not rely on stale module-level defaults.
-
-9. Never log passwords, tokens, or sensitive credentials.
-
-10. Validate required settings before attempting a connection.
-
-11. Fail immediately if PROD settings are missing or invalid.
-    Never silently use DEV settings instead.
-
-## Phase 3: Fix Validation Behavior
-
-Enforce the following command semantics:
-
-### Local configuration validation
-
-python main.py validate --environment PROD
-
-This command must:
-
-- Load and validate configuration.
-- Validate required local files.
-- Validate environment selection.
-- Validate applicable configuration structure.
-- Not connect to SQL Server.
-- Not initialize Selenium.
-- Not require interactive user input.
-
-### Database validation
-
-python main.py validate --environment PROD --check-db
-
-This command must:
-
-- Perform local configuration validation.
-- Connect to the selected PROD database.
-- Perform a minimal read-only connection test.
-- Close the connection properly.
-- Report success or failure clearly.
-
-Do not modify any production data.
-
-## Phase 4: Improve Startup Logging
-
-Initialize logging as early as practical.
-
-Produce progress messages similar to:
-
-[INFO] Application starting
-[INFO] Loading configuration
-[INFO] Configuration loaded
-[INFO] Selected environment: PROD
-[INFO] Validating local configuration
-[INFO] Local validation completed
-[INFO] Checking database connection
-[INFO] Database connection established
-[INFO] Validation completed
-
-Include elapsed time for expensive operations.
-
-If --check-db is not provided, do not print database
-connection messages or attempt a connection.
-
-## Phase 5: Timeout and Error Handling
-
-Add configurable timeout handling where appropriate:
-
-- Database connection timeout: 15 seconds
-- SQL query timeout: 60 seconds
-
-Ensure:
-
-- No indefinite waiting.
-- No silent exception handling.
-- No unnecessary Selenium fallback.
-- Clear error messages.
-- Proper resource cleanup.
-
-Use timeout mechanisms supported by the existing DB driver.
-Do not assume connection and query timeouts are interchangeable.
-
-## Phase 6: Test and Debug
-
-Support both execution methods:
-
-With VENV:
-
-.\.venv\Scripts\python.exe -u main.py validate --environment PROD
-
-Without VENV:
+First run:
 
 python -u main.py validate --environment PROD
 
-Use the available interpreter with the required dependencies.
+Then run:
 
-Run local validation first.
+python -u main.py validate --environment PROD --check-db
 
-Then, if the database and credentials are available, run the
-read-only DB connection validation.
+If using the project virtual environment, use:
 
-Debug iteratively until a verified result is obtained or a
-genuine external dependency prevents further progress.
+.\.venv\Scripts\python.exe -u main.py validate --environment PROD --check-db
+
+Use a minimal read-only SQL connection test.
+
+If validation fails:
+
+1. Inspect the underlying native ODBC error.
+2. Identify the confirmed cause.
+3. Apply the smallest necessary fix.
+4. Run main.py again.
+5. Repeat until successful or until a genuine external
+   network, permission, or infrastructure blocker is identified.
+
+Do not use direct execution of db/export_rules.py as a
+substitute for successful execution through main.py.
 
 ## Acceptance Criteria
 
-- Configuration is centralized.
-- PROD uses the correct SQL Server.
-- DEV and PROD settings cannot be accidentally mixed.
-- Local validation does not connect to SQL.
-- Local validation does not initialize Selenium.
-- Database validation is explicitly controlled by --check-db.
-- Startup progress is visible.
-- Database timeout behavior is implemented.
-- DB-only export remains accessible through main.py.
+- PROD uses the correct server and port.
+- The database name is verified.
+- The previously working authentication method is preserved.
+- The configured ODBC driver is available.
+- Database connection settings are passed correctly.
+- Native ODBC errors are visible and properly sanitized.
+- main.py successfully completes DB validation,
+  or reports a confirmed external blocker.
 - No Selenium fallback is introduced.
-- Existing import/export functionality is preserved.
+- No production data is modified.
 
-Do not redesign unrelated parts of the project.
+## Final Deliverables
 
-Inspect, diagnose, implement, test, debug, and verify.
+Report:
+
+1. Confirmed root cause.
+2. Original vs. refactored connection configuration.
+3. Files and functions changed.
+4. Network connectivity test results.
+5. Native ODBC error, if any.
+6. Exact command used to validate main.py.
+7. Final validation result.
+
+Inspect, execute, debug, fix, and verify.
 Do not stop at recommendations.
