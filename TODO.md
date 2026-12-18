@@ -1,229 +1,199 @@
-# Task: Diagnose and Fix ASAP2 SQLSTATE 08001
+# ASAP2 — Fix Invalid PROD SQL Connection String
 
 ## Working Directory
 
 33.12+010-10 deal_code_push_pull
 
-## Current Problem
+## Current Runtime Evidence
 
-Running the main application with PROD database validation
-produces:
+main.py now successfully completes local configuration
+validation but fails during SQL database connection.
 
-[ERROR] Configuration error: Database connection failed
-(SQLSTATE 08001); check server, database, credentials,
-network access and timeouts after 20.2s
+The actual logging shows:
 
-The original standalone db/export_rules.py implementation
-was previously able to connect to SQL Server and export scripts.
+[INFO] Target: environment=PROD server=<prod server,port>
+       database=ASAP
+       (Windows authentication; login timeout 15s,
+       query timeout 60s, MultiSubnetFailover=Yes)
 
-The connection failure must be investigated in the context
-of the recent DB exporter and configuration refactoring.
+[INFO] ODBC driver: ODBC Driver 17 for SQL Server
+
+[ERROR] Database connectivity error:
+SQLSTATE 08001
+Connection string is not valid [87]
+Login timeout expired
 
 ## Primary Objective
 
-Restore the previously working SQL connection behavior
-through the normal main.py execution path.
+Identify and fix the invalid PROD SQL connection string.
 
-Do not redesign the database export architecture.
+Successfully validate the database connection through main.py.
 
-## Known PROD Server
+This is a targeted debugging task, not an architecture redesign.
+
+## Known PROD SQL Server
 
 mss-na-2178-aol.nam.nsroot.net,2431
 
-Preserve port 2431.
+## Phase 1: Verify the Effective Server Value
 
-Do not assume the database name is ASAP.
-Verify it against the previously working configuration.
+Determine whether:
 
-## Phase 1: Inspect the Current Connection Flow
+<prod server,port>
 
-Inspect:
+is:
 
-- main.py
+1. An intentionally redacted value used only for logging; or
+2. An unresolved placeholder actually passed to pyodbc.connect().
+
+Trace the effective server value through:
+
 - config.json
 - asap2_config.json
+- db/.env
+- ASAP2_PROD_DB_SERVER environment variable
 - src/config.py
 - src/exporter.py
-- src/script_manager.py
 - db/export_rules.py
-- db/.env
-- requirements.txt
+- pyodbc.connect()
 
-Trace the actual runtime flow of:
-
-- Environment
-- Server
-- Port
-- Database
-- ODBC driver
-- Authentication method
-- Trusted_Connection
-- Encrypt
-- Certificate validation settings
-- Connection timeout
-
-Identify the effective configuration passed to
-pyodbc.connect() at runtime.
+Inspect the actual runtime value locally using repr()
+where necessary.
 
 Check for:
 
+- Unresolved placeholders
+- Incorrect environment variable names
 - Missing environment variables
-- Unresolved configuration placeholders
+- Extra quotation marks
+- Leading or trailing whitespace
+- Hidden characters
+- Incorrect port formatting
+- Duplicate separators
 - Incorrect config precedence
-- DEV/PROD settings being mixed
-- Missing port
 - Stale module-level defaults
-- Changes to the authentication method
 
-Do not expose passwords or other credentials.
+Never expose credentials or an unsanitized connection string.
 
-## Phase 2: Compare Against the Previously Working Version
+## Phase 2: Restore the Original Working Connection Settings
 
-Locate the original working DB connection implementation
-using Git history or available project backups.
+The original db/export_rules.py was previously capable of
+successfully connecting to SQL Server.
 
-Compare the original connection string construction with
-the refactored implementation.
+Locate and inspect the previously working implementation
+from Git history or project backups.
 
-Specifically identify changes in:
+Compare the original and refactored connection settings:
 
+- SQL Server
+- Port
+- Database
 - ODBC driver
-- Server and port
-- Database name
 - Windows Integrated Authentication
-- SQL Authentication
 - Trusted_Connection
+- MultiSubnetFailover
 - Encrypt
-- Certificate validation
-- Connection string formatting
+- Certificate settings
+- Connection string construction
 
-Preserve the previously working and company-approved
-connection behavior.
+Preserve the previously working and company-approved settings.
 
-The purpose of the earlier refactoring was to make the
-connection parameters configurable, not to introduce a
-different authentication or connection strategy.
+Do not assume the database name is ASAP without verification.
 
-Do not weaken TLS or certificate validation as a workaround.
+Do not downgrade security settings or introduce new
+authentication methods.
 
-## Phase 3: Diagnose Network and Driver Availability
+The main application should change where configuration
+values come from, not the original working SQL connection behavior.
 
-Run the following PowerShell diagnostic:
+## Phase 3: Fix Configuration Validation
 
-Test-NetConnection `
-    -ComputerName "mss-na-2178-aol.nam.nsroot.net" `
-    -Port 2431
+Add early validation of effective database connection settings.
 
-Check DNS resolution.
+Reject the following before calling pyodbc.connect():
 
-Check installed ODBC drivers using the actual Python
-interpreter used to run main.py.
+- Empty server names
+- Unresolved placeholders such as <prod server,port>
+- Unresolved ${ENV_VAR} expressions
+- Missing required environment variables
+- Malformed server or port settings
+- Missing database names
 
-Support both virtual environment and system Python.
+Raise a clear and actionable configuration error.
 
-Do not hardcode a Python interpreter path into the application.
+Invalid configuration must not consume the entire database
+connection timeout before failing.
 
-## Phase 4: Improve Database Error Diagnostics
+## Phase 4: Run and Debug
 
-The current error handling hides the underlying ODBC
-driver error message.
+First validate TCP connectivity to the known PROD server
+and port if necessary.
 
-Improve logging so that it provides:
-
-- Selected environment
-- Effective server
-- Effective database name
-- ODBC driver
-- Authentication mode
-- Connection timeout
-- Connection elapsed time
-- SQLSTATE
-- Sanitized native ODBC error message
-
-Preserve the original exception chain.
-
-Never log passwords, tokens, credentials, or an
-unsanitized connection string.
-
-Distinguish database connectivity errors from actual
-configuration validation errors.
-
-## Phase 5: Apply the Narrowest Fix
-
-Fix only the confirmed root cause.
-
-Preserve the existing architecture:
-
-main.py
-    -> src/batch_runner.py
-    -> src/script_manager.py
-    -> src/exporter.py
-    -> db/export_rules.py
-
-Requirements:
-
-- No Selenium fallback.
-- No browser initialization for DB-only operations.
-- No hardcoded deal names.
-- No unrelated refactoring.
-- No modification of production database records.
-- No arbitrary increase of connection timeout to hide errors.
-
-If configuration is incorrect, repair the configuration
-propagation rather than bypassing it.
-
-## Phase 6: Execute and Debug
-
-First run:
-
-python -u main.py validate --environment PROD
-
-Then run:
-
-python -u main.py validate --environment PROD --check-db
-
-If using the project virtual environment, use:
+Then execute:
 
 .\.venv\Scripts\python.exe -u main.py validate --environment PROD --check-db
 
-Use a minimal read-only SQL connection test.
+If using system Python, execute:
 
-If validation fails:
+python -u main.py validate --environment PROD --check-db
 
-1. Inspect the underlying native ODBC error.
-2. Identify the confirmed cause.
-3. Apply the smallest necessary fix.
-4. Run main.py again.
-5. Repeat until successful or until a genuine external
-   network, permission, or infrastructure blocker is identified.
+Read the actual runtime logs.
 
-Do not use direct execution of db/export_rules.py as a
-substitute for successful execution through main.py.
+If the connection fails:
+
+1. Identify the immediate confirmed cause.
+2. Implement the narrowest clean fix.
+3. Run main.py again.
+4. Repeat until successful or until a confirmed external
+   infrastructure or permission issue prevents progress.
+
+Do not use Selenium.
+
+Do not fall back to Selenium.
+
+Do not modify PROD database records.
+
+Do not claim success based only on standalone execution
+of db/export_rules.py.
+
+## Phase 5: Report Startup Performance Separately
+
+Current startup measurements:
+
+- Module imports: 52.3 seconds
+- Configuration loading: 4.6 seconds
+- Local validation: 22.7 seconds
+
+Identify the likely source of these delays using appropriate
+timing diagnostics.
+
+Do not perform a broad performance refactor until SQL
+connectivity has been restored.
 
 ## Acceptance Criteria
 
-- PROD uses the correct server and port.
-- The database name is verified.
-- The previously working authentication method is preserved.
-- The configured ODBC driver is available.
-- Database connection settings are passed correctly.
-- Native ODBC errors are visible and properly sanitized.
-- main.py successfully completes DB validation,
-  or reports a confirmed external blocker.
-- No Selenium fallback is introduced.
+- The actual PROD SQL Server is correctly resolved.
+- Port 2431 is preserved.
+- Unresolved configuration placeholders are rejected.
+- Previously working connection settings are preserved.
+- main.py successfully completes DB connection validation.
+- No Selenium fallback is used.
 - No production data is modified.
+- All changes remain within the existing project architecture.
 
-## Final Deliverables
+## Final Report
 
-Report:
+Provide:
 
 1. Confirmed root cause.
-2. Original vs. refactored connection configuration.
-3. Files and functions changed.
-4. Network connectivity test results.
-5. Native ODBC error, if any.
-6. Exact command used to validate main.py.
-7. Final validation result.
+2. Whether <prod server,port> was a log redaction or an
+   actual unresolved configuration value.
+3. Configuration source and precedence.
+4. Original versus corrected connection settings.
+5. Files and functions changed.
+6. Exact validation command.
+7. Actual validation result.
+8. Remaining startup performance findings.
 
-Inspect, execute, debug, fix, and verify.
+Inspect, debug, fix, execute, and verify.
 Do not stop at recommendations.
