@@ -1,14 +1,5 @@
-Hi ETI Team,
+Hi team, for BARC25NQM7 Dec 2026, I noticed that NetPPIS1_Input is still populated with -$1,178.83.
 
-We noticed a discrepancy in the Net WAC calculation for the December 2026 distribution.
+The actual servicer wire of $2,977,162.80 reconciles without applying this additional deduction, and the waterfall also ties to ETI once the adjustment is excluded.
 
-- Citi Net WAC: 6.981978%
-- ETI implied Net WAC: 6.975664%
-- Difference: approximately 0.6314 bps, equivalent to an additional $1,440 expense.
-
-Our calculation already accounts for the $32,000 annual Surveillance Fee as stipulated in the PPM.
-
-Could you please confirm whether ETI is including an additional $1,440 fee in the Net WAC calculation? If so, could you clarify the nature of this fee and provide the supporting source?
-
-Thanks,
-Jeff
+Could you confirm whether this Selene compensating interest adjustment is already reflected in the collateral remittance, or if this manual input is no longer needed going forward?
