@@ -1,5 +1,13 @@
-Hi team, for BARC25NQM7 Dec 2026, I noticed that NetPPIS1_Input is still populated with -$1,178.83.
+Hi Team,
 
-The actual servicer wire of $2,977,162.80 reconciles without applying this additional deduction, and the waterfall also ties to ETI once the adjustment is excluded.
+We identified an approximately $1,675 difference in the December 2026 interest distribution for BARC21NQM1.
 
-Could you confirm whether this Selene compensating interest adjustment is already reflected in the collateral remittance, or if this manual input is no longer needed going forward?
+December is distribution period 61, when the existing $1,675 monthly File Reviewer Fee transitions to a conditional fee calculation.
+
+The current ending collateral balance is $104,449,765.08, and the 60+ delinquency balance according to our collateral file is $9,236,885.17, representing approximately 8.84% of the ending pool balance.
+
+Our model calculates a zero File Reviewer Fee for this period. ETI’s B2 capped interest and B3 interest can both be replicated by applying the previous $1,675 fee.
+
+Could you please confirm the File Reviewer Fee, delinquency balance and Adjusted Net WAC used in ETI for the December distribution, and whether the period 61 fee provision has been implemented?
+
+Thanks.
