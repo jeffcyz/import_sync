@@ -1,43 +1,192 @@
-"""Recreate the SEC EDGAR directory tree in the current working directory."""
-import os
+"""Restore the captured SEC EDGAR folders beside this script."""
 from pathlib import Path
+import os
+import stat
 
-SOURCE = Path(r"D:\60-69 Work + Career\64 Employers\64.30 Citibank\64.30+30-39 Projects\64.30+32 IC\64.30+32.14 sec_edgar")
+FOLDERS = (
+    'config',
+    'data',
+    'debug',
+    'docs',
+    'legacy',
+    'sec_notes',
+    'tests',
+    'config/backups',
+    'data/backups',
+    'data/environments',
+    'data/logs',
+    'data/sample',
+    'data/sample_runs',
+    'data/state',
+    'data/validation',
+    'data/backups/progress_upgrade_20261113_104701',
+    'data/backups/progress_upgrade_20261113_104701/original_code',
+    'data/backups/progress_upgrade_20261113_104701/state',
+    'data/backups/progress_upgrade_20261113_104701/original_code/config',
+    'data/backups/progress_upgrade_20261113_104701/original_code/docs',
+    'data/backups/progress_upgrade_20261113_104701/original_code/sec_notes',
+    'data/backups/progress_upgrade_20261113_104701/original_code/tests',
+    'data/backups/progress_upgrade_20261113_104701/original_code/config/backups',
+    'data/backups/progress_upgrade_20261113_104701/original_code/sec_notes/__pycache__',
+    'data/backups/progress_upgrade_20261113_104701/original_code/tests/__pycache__',
+    'data/backups/progress_upgrade_20261113_104701/original_code/tests/fixtures',
+    'data/environments/local',
+    'data/environments/local/cache',
+    'data/environments/local/logs',
+    'data/environments/local/output',
+    'data/environments/local/reports',
+    'data/environments/local/sample_runs',
+    'data/environments/local/state',
+    'data/environments/local/v_bbf3d6',
+    'data/environments/local/validation',
+    'data/environments/local/logs/run_summaries',
+    'data/environments/local/output/history',
+    'data/environments/local/reports/history',
+    'data/environments/local/reports/issuer_repair_20261205',
+    'data/environments/local/reports/sources',
+    'data/environments/local/reports/issuer_repair_20261205/currency_terms',
+    'data/environments/local/reports/issuer_repair_20261205/delivery_revised',
+    'data/environments/local/reports/issuer_repair_20261205/submissions',
+    'data/environments/local/reports/issuer_repair_20261205/work',
+    'data/environments/local/reports/issuer_repair_20261205/work/unpublished-8aebj68z',
+    'data/environments/local/reports/issuer_repair_20261205/work/unpublished-cdkm0wvh',
+    'data/environments/local/sample_runs/oct26',
+    'data/environments/local/sample_runs/runtime_quick_test',
+    'data/environments/local/sample_runs/oct26/cache',
+    'data/environments/local/sample_runs/oct26/logs',
+    'data/environments/local/sample_runs/oct26/output',
+    'data/environments/local/sample_runs/oct26/reports',
+    'data/environments/local/sample_runs/oct26/state',
+    'data/environments/local/sample_runs/oct26/reports/sources',
+    'data/environments/local/sample_runs/runtime_quick_test/cache',
+    'data/environments/local/sample_runs/runtime_quick_test/logs',
+    'data/environments/local/sample_runs/runtime_quick_test/output',
+    'data/environments/local/sample_runs/runtime_quick_test/reports',
+    'data/environments/local/sample_runs/runtime_quick_test/state',
+    'data/environments/local/sample_runs/runtime_quick_test/reports/sources',
+    'data/environments/local/validation/filtered_exports_a4a154087b',
+    'data/environments/local/validation/pytest-repair-21b8477367e342659638f93f2d8a5b78',
+    'data/environments/local/validation/filtered_exports_a4a154087b/logs',
+    'data/environments/local/validation/filtered_exports_a4a154087b/output',
+    'data/environments/local/validation/filtered_exports_a4a154087b/reports',
+    'data/environments/local/validation/filtered_exports_a4a154087b/state',
+    'data/environments/local/validation/filtered_exports_a4a154087b/reports/sources',
+    'data/environments/local/v_bbf3d6/logs',
+    'data/environments/local/v_bbf3d6/output',
+    'data/environments/local/v_bbf3d6/reports',
+    'data/environments/local/v_bbf3d6/state',
+    'data/environments/local/v_bbf3d6/reports/sources',
+    'data/sample/state',
+    'data/sample_runs/20261111_001710',
+    'data/sample_runs/20261111_001710/logs',
+    'data/validation/filtered_exports_eedc6b40be',
+    'data/validation/filtered_exports_eedc6b40be/state',
+    'debug/__pycache__',
+    'debug/controlled_progress',
+    'debug/smoke_23e63d2b',
+    'debug/smoke_3cb92a36',
+    'debug/smoke_771f64ba',
+    'debug/smoke_82b54e8b',
+    'debug/smoke_9ee83b4e',
+    'debug/controlled_progress/config',
+    'debug/controlled_progress/data',
+    'debug/controlled_progress/data/environments',
+    'debug/controlled_progress/data/environments/local',
+    'debug/controlled_progress/data/environments/local/cache',
+    'debug/controlled_progress/data/environments/local/logs',
+    'debug/controlled_progress/data/environments/local/output',
+    'debug/controlled_progress/data/environments/local/reports',
+    'debug/controlled_progress/data/environments/local/state',
+    'debug/controlled_progress/data/environments/local/logs/run_summaries',
+    'debug/controlled_progress/data/environments/local/output/history',
+    'debug/controlled_progress/data/environments/local/reports/sources',
+    'debug/smoke_23e63d2b/config',
+    'debug/smoke_23e63d2b/data',
+    'debug/smoke_23e63d2b/data/environments',
+    'debug/smoke_23e63d2b/data/environments/local',
+    'debug/smoke_23e63d2b/data/environments/local/cache',
+    'debug/smoke_23e63d2b/data/environments/local/logs',
+    'debug/smoke_23e63d2b/data/environments/local/output',
+    'debug/smoke_23e63d2b/data/environments/local/reports',
+    'debug/smoke_23e63d2b/data/environments/local/state',
+    'debug/smoke_23e63d2b/data/environments/local/logs/run_summaries',
+    'debug/smoke_23e63d2b/data/environments/local/output/history',
+    'debug/smoke_23e63d2b/data/environments/local/reports/history',
+    'debug/smoke_23e63d2b/data/environments/local/reports/sources',
+    'debug/smoke_3cb92a36/config',
+    'debug/smoke_3cb92a36/data',
+    'debug/smoke_3cb92a36/data/environments',
+    'debug/smoke_3cb92a36/data/environments/local',
+    'debug/smoke_3cb92a36/data/environments/local/cache',
+    'debug/smoke_3cb92a36/data/environments/local/logs',
+    'debug/smoke_3cb92a36/data/environments/local/output',
+    'debug/smoke_3cb92a36/data/environments/local/reports',
+    'debug/smoke_3cb92a36/data/environments/local/state',
+    'debug/smoke_3cb92a36/data/environments/local/logs/run_summaries',
+    'debug/smoke_3cb92a36/data/environments/local/output/history',
+    'debug/smoke_3cb92a36/data/environments/local/reports/history',
+    'debug/smoke_3cb92a36/data/environments/local/reports/sources',
+    'debug/smoke_771f64ba/config',
+    'debug/smoke_771f64ba/data',
+    'debug/smoke_771f64ba/data/environments',
+    'debug/smoke_771f64ba/data/environments/local',
+    'debug/smoke_771f64ba/data/environments/local/cache',
+    'debug/smoke_771f64ba/data/environments/local/logs',
+    'debug/smoke_771f64ba/data/environments/local/output',
+    'debug/smoke_771f64ba/data/environments/local/reports',
+    'debug/smoke_771f64ba/data/environments/local/state',
+    'debug/smoke_771f64ba/data/environments/local/logs/run_summaries',
+    'debug/smoke_771f64ba/data/environments/local/output/history',
+    'debug/smoke_771f64ba/data/environments/local/reports/history',
+    'debug/smoke_771f64ba/data/environments/local/reports/sources',
+    'debug/smoke_82b54e8b/config',
+    'debug/smoke_82b54e8b/data',
+    'debug/smoke_82b54e8b/data/environments',
+    'debug/smoke_82b54e8b/data/environments/local',
+    'debug/smoke_82b54e8b/data/environments/local/cache',
+    'debug/smoke_82b54e8b/data/environments/local/logs',
+    'debug/smoke_82b54e8b/data/environments/local/output',
+    'debug/smoke_82b54e8b/data/environments/local/reports',
+    'debug/smoke_82b54e8b/data/environments/local/state',
+    'debug/smoke_82b54e8b/data/environments/local/logs/run_summaries',
+    'debug/smoke_82b54e8b/data/environments/local/output/history',
+    'debug/smoke_82b54e8b/data/environments/local/reports/history',
+    'debug/smoke_82b54e8b/data/environments/local/reports/sources',
+    'debug/smoke_9ee83b4e/config',
+    'debug/smoke_9ee83b4e/data',
+    'debug/smoke_9ee83b4e/data/environments',
+    'debug/smoke_9ee83b4e/data/environments/local',
+    'debug/smoke_9ee83b4e/data/environments/local/cache',
+    'debug/smoke_9ee83b4e/data/environments/local/logs',
+    'debug/smoke_9ee83b4e/data/environments/local/output',
+    'debug/smoke_9ee83b4e/data/environments/local/reports',
+    'debug/smoke_9ee83b4e/data/environments/local/state',
+    'debug/smoke_9ee83b4e/data/environments/local/logs/run_summaries',
+    'debug/smoke_9ee83b4e/data/environments/local/output/history',
+    'debug/smoke_9ee83b4e/data/environments/local/reports/history',
+    'debug/smoke_9ee83b4e/data/environments/local/reports/sources',
+    'docs/validation',
+    'sec_notes/__pycache__',
+    'tests/__pycache__',
+    'tests/fixtures',
+)
 
 
-def fail(error):
-    raise error
-
-
-def create_folders(source):
-    source = source.resolve(strict=True)
-    destination = Path.cwd().resolve()
-    if source == destination:
-        return 0
-
-    count = 0
-    for root, dirs, _ in os.walk(source, onerror=fail):
-        parent = Path(root)
-        for name in dirs.copy():
-            folder = parent / name
-            if folder == destination:
-                dirs.remove(name)
-                continue
-            # Recreate linked folders as empty directories to avoid cycles.
-            if folder.is_symlink() or os.path.isjunction(folder):
-                dirs.remove(name)
-            target = destination / folder.relative_to(source)
-            if target.is_symlink() or os.path.isjunction(target):
-                raise OSError(f"Destination contains a directory link: {target}")
-            try:
-                target.mkdir()
-            except FileExistsError:
-                if not target.is_dir():
-                    raise
-            else:
-                count += 1
-    return count
+def main():
+    base = Path(__file__).resolve().parent
+    created = 0
+    for relative in FOLDERS:
+        folder = base / relative
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            info = os.lstat(folder)
+            if not stat.S_ISDIR(info.st_mode) or getattr(info, 'st_reparse_tag', 0):
+                raise
+        else:
+            created += 1
+    print(f"Created {created} folders in {base}")
 
 
 if __name__ == "__main__":
-    print(f"Created {create_folders(SOURCE)} folders in {Path.cwd()}")
+    main()
