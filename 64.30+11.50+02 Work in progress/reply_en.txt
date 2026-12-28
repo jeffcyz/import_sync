@@ -1,0 +1,9 @@
+Revised SEC structured-note files for January 2025 through October 2026
+
+Thank you for flagging these gaps. The revised Stage 1 and Stage 2 files contain 31,218 unique issuances. I reconciled all 43,331 in-scope 424B2 and FWP filings to the SEC index across the requested issuers and months.
+
+I added 6,280 issuances for BofA Finance LLC, 214 for Wells Fargo Finance LLC and 2,107 for The Toronto-Dominion Bank. The SEC index shows no filings under the specified Wells Fargo CIK and forms in eight of the 22 months. For UBS, the July 2025 through October 2026 count increased from 18 to 7,990. I verified that the original 168 January through June 2025 issuance records match the revised Stage 1 file.
+
+Of the 2,957 notionals originally flagged, I verified 1,835, adding $9.455 billion of principal from that group. This includes 1,509 Morgan Stanley issuances accounting for $7.703 billion. Across the expanded dataset, Table 2 can now report $67.557 billion of verified principal from 26,188 issuances.
+
+The 5,030 open amounts comprise 1,122 from the original review list and 3,908 from newly identified issuances. Their financial amount fields are blank and they are excluded from the dollar totals. The exception file identifies each SEC filing and the outstanding issue. A separate schedule shows the amounts in each pair of conflicting final filings.
