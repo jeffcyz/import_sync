@@ -1,14 +1,15 @@
-SELECT
-    DealId,
-    PaymentDate,
-    BondNameSrc,
-    TotalIntPaidSrc,
-    TotalPrinPaidSrc,
-    CurrBalSrc,
-    LastUpdatedBySrc,
-    LastUpdatedTimeSrc,
-    LastUpdatedByASAP,
-    LastUpdatedTimeASAP
-FROM dbo.PaymentComparison
-WHERE DealId = 14008
-  AND PaymentDate = '20261228';
+SELECT TOP 30
+    FILE_SEQNBR,
+    FILENAME,
+    DEALNAME,
+    PAYPERIOD,
+    SOURCE,
+    UPLOADTIME,
+    PROCESSEDTIME,
+    STATUSFLAG,
+    NOTES,
+    SOURCEFILEPATH,
+    FileStatus
+FROM dbo.COMPARISONFILES
+WHERE DEALNAME = 'SEMT26CD7'
+ORDER BY UPLOADTIME DESC;
