@@ -1,15 +1,14 @@
-SELECT TOP 100
-    ExcelMigrationTaskId,
+SELECT
     DealId,
-    SheetName,
-    FilePath,
-    Status,
-    SubmittedBy,
-    CreatedBy,
-    CreatedTime,
-    StartRunTime,
-    EndRunTime,
-    IsFromAPI
-FROM dbo.ExcelMigrationTask
+    PaymentDate,
+    BondNameSrc,
+    TotalIntPaidSrc,
+    TotalPrinPaidSrc,
+    CurrBalSrc,
+    LastUpdatedBySrc,
+    LastUpdatedTimeSrc,
+    LastUpdatedByASAP,
+    LastUpdatedTimeASAP
+FROM dbo.PaymentComparison
 WHERE DealId = 14008
-ORDER BY CreatedTime DESC;
+  AND PaymentDate = '20261228';
